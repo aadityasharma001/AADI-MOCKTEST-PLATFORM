@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AADI MOCKTEST PLATFORM</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --purple: #8e44ad;
+    --pink: #ff6bcb;
+    --dark: #1a1025;
+    --card-bg: rgba(255, 255, 255, 0.92);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+  body { background: #f4f1f8; color: #2d1b3d; min-height: 100vh; overflow-x: hidden; }
+
+  /* Persistent Watermark */
+  .watermark {
+    position: fixed; bottom: 14px; right: 18px; z-index: 9999;
+    background: linear-gradient(135deg, #8e44ad, #ff6bcb);
+    color: white; font-weight: 800; font-size: 13px; letter-spacing: 0.8px;
+    padding: 8px 16px; border-radius: 30px; pointer-events: none;
+    box-shadow: 0 4px 15px rgba(142, 68, 173, 0.4);
+  }
+
+  /* Views */
+  .view { display: none; animation: fadeIn 0.4s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* 1. LOGIN PAGE (Purple & Pink Gradient + Glassmorphism) */
+  #loginView {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #6a11cb 0%, #8e44ad 45%, #ff6bcb 100%);
+    background-size: 200% 200%;
+    animation: gradientShift 10s ease infinite;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  #loginView.active { display: flex; }
+  @keyframes gradientShift {
+    0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; }
+  }
+  .login-card {
+    background: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 45px 40px; border-radius: 24px; width: 100%; max-width: 440px;
+    text-align: center; color: white; box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+  }
+  .login-card h1 { font-size: 28px; font-weight: 800; margin-bottom: 6px; letter-spacing: 1px; }
+  .login-card p { font-size: 14px; opacity: 0.9; margin-bottom: 28px; }
+  .input-group { text-align: left; margin-bottom: 18px; }
+  .input-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .input-group input {
+    width: 100%; padding: 12px 16px; border-radius: 12px; border: none;
+    background: rgba(255,255,255,0.92); color: #2d1b3d; font-size: 15px; outline: none;
+  }
+  .btn {
+    padding: 12px 22px; border: none; border-radius: 12px; font-weight: 700; font-size: 15px;
+    cursor: pointer; transition: all 0.25s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.18); }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary { background: linear-gradient(135deg, #8e44ad, #ff6bcb); color: white; }
+  .btn-dark { background: #2d1b3d; color: white; }
+  .btn-outline { background: white; color: #8e44ad; border: 2px solid #8e44ad; }
+  .btn-danger { background: linear-gradient(135deg, #ff416c, #ff4b2b); color: white; }
+  .btn-warning { background: linear-gradient(135deg, #f7971e, #ffd200); color: #2d1b3d; }
+  .btn-full { width: 100%; }
+
+  /* Navbar */
+  .navbar {
+    background: linear-gradient(90deg, #2d1b3d, #8e44ad);
+    color: white; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  }
+  .nav-brand { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+  .nav-actions { display: flex; gap: 12px; align-items: center; }
+  .container { max-width: 1250px; margin: 28px auto; padding: 0 24px 80px; }
+
+  /* Dashboard Grid */
+  .subject-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; margin-top: 20px; }
+  .subject-card {
+    background: white; border-radius: 20px; padding: 26px;
+    box-shadow: 0 10px 25px rgba(142, 68, 173, 0.08);
+    border-top: 6px solid #8e44ad; transition: all 0.3s ease;
+  }
+  .subject-card:hover { transform: translateY(-6px); box-shadow: 0 15px 35px rgba(255, 107, 203, 0.25); border-top-color: #ff6bcb; }
+  .subject-icon { font-size: 36px; margin-bottom: 10px; }
+  .subject-card h3 { font-size: 22px; color: #2d1b3d; margin-bottom: 6px; }
+  .subject-card p { font-size: 14px; color: #666; margin-bottom: 18px; }
+
+  /* Test Interface */
+  .test-header {
+    background: white; padding: 16px 24px; border-radius: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.06); margin-bottom: 20px;
+  }
+  .timer-badge {
+    background: linear-gradient(135deg, #8e44ad, #ff6bcb); color: white;
+    padding: 10px 20px; border-radius: 12px; font-size: 20px; font-weight: 800;
+  }
+  .test-layout { display: grid; grid-template-columns: 3fr 1.2fr; gap: 22px; }
+  .question-box, .sidebar-box {
+    background: white; border-radius: 20px; padding: 28px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+  }
+  .q-badge {
+    display: inline-block; padding: 5px 12px; border-radius: 8px;
+    background: #f3e5f5; color: #8e44ad; font-weight: 700; font-size: 13px; margin-bottom: 14px;
+  }
+  .q-text { font-size: 20px; font-weight: 600; margin-bottom: 22px; line-height: 1.5; }
+  .option-item {
+    display: block; padding: 14px 18px; margin-bottom: 12px; border-radius: 12px;
+    border: 2px solid #e6dff0; cursor: pointer; transition: 0.2s; font-weight: 500;
+  }
+  .option-item:hover { border-color: #ff6bcb; background: #fff5fc; }
+  .option-item.selected { border-color: #8e44ad; background: #f3e5f5; font-weight: 700; }
+  .nat-input {
+    width: 100%; max-width: 320px; padding: 14px; font-size: 18px;
+    border: 2px solid #8e44ad; border-radius: 12px; outline: none;
+  }
+  .test-controls { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+
+  /* Palette */
+  .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 14px; }
+  .p-btn {
+    padding: 10px 0; border-radius: 10px; border: none; font-weight: 700; cursor: pointer;
+    background: #ece7f2; color: #333; transition: 0.2s;
+  }
+  .p-btn.current { background: #2980b9; color: white; transform: scale(1.08); }
+  .p-btn.answered { background: #27ae60; color: white; }
+  .p-btn.review { background: #f39c12; color: white; }
+
+  /* Calculator */
+  .calc-box { background: #2d1b3d; padding: 14px; border-radius: 14px; margin-bottom: 20px; color: white; }
+  .calc-display {
+    width: 100%; padding: 10px; font-size: 18px; text-align: right;
+    border-radius: 8px; border: none; margin-bottom: 10px; background: #1a1025; color: #ff6bcb; font-weight: 700;
+  }
+  .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .calc-keys button {
+    padding: 10px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer;
+    background: rgba(255,255,255,0.12); color: white;
+  }
+  .calc-keys button:hover { background: #ff6bcb; }
+  async function uploadSyllabusWord() {
+  const fileInput = document.getElementById('wordFile');
+  const errEl = document.getElementById('wordErr');
+  errEl.innerText = "";
+
+  if (!fileInput.files.length) {
+    errEl.innerText = "❌ Please select a Word (.docx) file first.";
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("file", fileInput.files[0]);
+  formData.append("count", document.getElementById('wordCount').value || 15);
+  formData.append("mode", document.getElementById('wordMode').value);
+
+  const res = await fetch('/api/upload_syllabus', { method: 'POST', body: formData });
+  const data = await res.json();
+
+  if (!data.success) {
+    errEl.innerText = "❌ " + data.message;
+    return;
+  }
+
+  state.subject = data.subject;
+  state.testTitle = data.title;
+  state.questions = data.questions;
+  state.qIndex = 0;
+  state.answers = {};
+  state.reviews = {};
+  state.times = {};
+  state.timeLeft = 3600;
+  state.qStartTime = Date.now();
+
+  document.getElementById('testTitle').innerText = "📄 " + data.title;
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(() => {
+    state.timeLeft--;
+    const m = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
+    const s = String(state.timeLeft % 60).padStart(2, '0');
+    document.getElementById('timerDisplay').innerText = `${m}:${s}`;
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerInterval);
+      alert("⏰ Time is over! Auto-submitting your test.");
+      submitTest();
+    }
+  }, 1000);
+
+  showView('testView');
+  renderQuestion();
+}
+
+  /* Results & Profile */
+  .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .metric-card {
+    background: white; padding: 20px; border-radius: 16px; text-align: center;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.06); border-bottom: 5px solid #8e44ad;
+  }
+  .metric-card h2 { font-size: 32px; color: #8e44ad; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.06); }
+  th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+  th { background: #2d1b3d; color: white; }
+  .st-Correct { color: #27ae60; font-weight: 700; }
+  .st-Incorrect { color: #e74c3c; font-weight: 700; }
+  .st-Unattempted { color: #7f8c8d; font-weight: 700; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .card { background: white; padding: 26px; border-radius: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.06); }
+  @media (max-width: 900px) { .test-layout, .two-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="watermark">Made by AADI and group</div>
+
+<!-- 1. LOGIN VIEW -->
+<div id="loginView" class="view active">
+  <div class="login-card">
+    <h1>🚀 AADI MOCKTEST PLATFORM</h1>
+    <p>B.Tech Computer Science Evaluation Portal</p>
+    <div class="input-group">
+      <label>University Roll Number</label>
+      <input type="text" id="rollInput" placeholder="e.g., 25014168001">
+    </div>
+    <div class="input-group">
+      <label>Access Password</label>
+      <input type="password" id="pwdInput" placeholder="Hint: cmf2pro">
+    </div>
+    <button class="btn btn-dark btn-full" onclick="handleLogin()">🔓 Unlock Portal</button>
+    <p id="loginErr" style="color:#ffd200; margin-top:12px; font-weight:700;"></p>
+  </div>
+</div>
+
+<!-- MAIN APP SHELL (Shown after login) -->
+<div id="appShell" style="display:none;">
+  <div class="navbar">
+   <div class="nav-brand">🎓 AADI MOCKTEST PLATFORM</div>
+    <div class="nav-actions">
+      <span id="navRoll" style="font-weight:700; background:rgba(255,255,255,0.18); padding:6px 14px; border-radius:20px;"></span>
+      <button class="btn btn-outline" onclick="showView('dashboardView')">🏠 Dashboard</button>
+      <button class="btn btn-outline" onclick="openProfile()">👤 Profile & Settings</button>
+    </div>
+  </div>
+
+  <!-- 2. DASHBOARD VIEW -->
+  <div id="dashboardView" class="view container">
+    <h2 style="font-size:28px; margin-bottom:6px;">📚 B.Tech CSE Mock Tests</h2>
+    <p style="color:#666;">Select a subject below. Each test contains 30 unique questions (MCQ & NAT) with a 60-minute timer.</p>
+    <div class="subject-grid" id="subjectGrid"></div>
+  </div>
+
+  <!-- 3. TEST INTERFACE VIEW -->
+  <div id="testView" class="view container">
+    <div class="test-header">
+      <div>
+        <h2 id="testTitle">DSA Mock Test</h2>
+        <small id="progressText" style="color:#666;">Question 1 of 30</small>
+      </div>
+      <div class="timer-badge" id="timerDisplay">60:00</div>
+      <button class="btn btn-danger" onclick="submitTest()">✅ Final Submit</button>
+    </div>
+
+    <div class="test-layout">
+      <div class="question-box">
+        <span class="q-badge" id="qTypeBadge">MCQ</span>
+        <div class="q-text" id="qText">Loading question...</div>
+        <div id="answerArea"></div>
+        <div class="test-controls">
+          <button class="btn btn-outline" onclick="prevQ()">⬅️ Previous</button>
+          <button class="btn btn-outline" onclick="clearAns()">🧹 Clear</button>
+          <button class="btn btn-warning" id="revBtn" onclick="toggleReview()">🚩 Mark Review</button>
+          <button class="btn btn-primary" onclick="nextQ()">Next ➡️</button>
+        </div>
+      </div>
+
+      <div class="sidebar-box">
+        <div class="calc-box">
+          <div style="font-size:13px; margin-bottom:6px; font-weight:700;">🧮 Built-in Calculator</div>
+          <input type="text" id="calcDisp" class="calc-display" readonly placeholder="0">
+          <div class="calc-keys">
+            <button onclick="cAdd('7')">7</button><button onclick="cAdd('8')">8</button><button onclick="cAdd('9')">9</button><button onclick="cAdd('/')">/</button>
+            <button onclick="cAdd('4')">4</button><button onclick="cAdd('5')">5</button><button onclick="cAdd('6')">6</button><button onclick="cAdd('*')">*</button>
+            <button onclick="cAdd('1')">1</button><button onclick="cAdd('2')">2</button><button onclick="cAdd('3')">3</button><button onclick="cAdd('-')">-</button>
+            <button onclick="cClr()">C</button><button onclick="cAdd('0')">0</button><button onclick="cEval()">=</button><button onclick="cAdd('+')">+</button>
+          </div>
+        </div>
+        <h4>🎛️ Question Palette</h4>
+        <div class="palette-grid" id="paletteGrid"></div>
+        <div style="font-size:12px; margin-top:14px; color:#555;">
+          🔵 Current &nbsp; 🟢 Answered &nbsp; 🟠 Review &nbsp; ⚪ Unattempted
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. RESULT VIEW -->
+  <div id="resultView" class="view container">
+    <h2 style="font-size:28px; margin-bottom:18px;">🏆 Test Results & Time Analysis</h2>
+    <div class="metrics-row" id="resultMetrics"></div>
+    <table>
+      <thead>
+        <tr><th>Q#</th><th>Type</th><th>Status</th><th>Time Spent</th><th>Your Ans</th><th>Correct Ans</th><th>Review</th></tr>
+      </thead>
+      <tbody id="resultTableBody"></tbody>
+    </table>
+    <br>
+    <button class="btn btn-primary" onclick="showView('dashboardView')">🏠 Return to Dashboard</button>
+  </div>
+
+  <!-- 5. PROFILE, GRAPH & PAPER GENERATOR VIEW -->
+  <div id="profileView" class="view container">
+    <h2 style="font-size:28px; margin-bottom:18px;">👤 Profile, Performance & Paper Generation</h2>
+    <div class="two-col" style="margin-bottom:24px;">
+      <div class="card">
+        <h3>📈 Performance Graph</h3>
+        <canvas id="perfChart" height="160"></canvas>
+      </div>
+      <div class="card">
+        <h3>⚙️ Automated Paper Generator</h3>
+        <div class="input-group" style="margin-top:12px;">
+          <label>Select Subject</label>
+          <select id="genSub" style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc;">
+            <option>DSA</option><option>COA</option><option>TOC</option><option>AI</option><option>DAA</option><option>DBMS</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Number of Questions (5 - 30)</label>
+          <input type="number" id="genCount" value="30" min="5" max="30" style="border:1px solid #ccc;">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="startCustomTest()">✨ Generate & Start Test</button>
+      </div>
+    </div><div class="card" style="margin-top:24px; border-top: 5px solid #ff6bcb;">
+      <h3>📄 Generate Mock Test from Word Syllabus (.docx)</h3>
+      <p style="font-size:14px; color:#666; margin:6px 0 16px;">Upload any subject syllabus Word file (.docx) to generate a random or custom mock test.</p>
+      <div class="two-col">
+        <div class="input-group">
+          <label>Upload Syllabus (.docx)</label>
+          <input type="file" id="wordFile" accept=".docx" style="border:1px solid #ccc; padding:9px;">
+        </div>
+        <div class="input-group">
+          <label>Question Type Mode</label>
+          <select id="wordMode" style="width:100%; padding:12px; border-radius:12px; border:1px solid #ccc;">
+            <option value="random">Random Mix (MCQ + NAT)</option>
+            <option value="mcq">MCQs Only</option>
+            <option value="nat">Numerical (NAT) Only</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Number of Questions (5 - 30)</label>
+        <input type="number" id="wordCount" value="15" min="5" max="30" style="border:1px solid #ccc;">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="uploadSyllabusWord()">🚀 Generate & Start Word Mock Test</button>
+      <p id="wordErr" style="color:#e74c3c; font-weight:700; margin-top:10px;"></p>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h3>📝 Marking Scheme Settings</h3>
+        <div class="input-group" style="margin-top:12px;">
+          <label>Marks for Correct Answer</label>
+          <input type="number" id="markCorrect" value="4" style="border:1px solid #ccc;">
+        </div>
+        <div class="input-group">
+          <label>Negative Marks (Incorrect)</label>
+          <input type="number" id="markIncorrect" value="-1" style="border:1px solid #ccc;">
+        </div>
+        <button class="btn btn-dark btn-full" onclick="saveMarking()">💾 Save Marking Scheme</button>
+        <p id="markMsg" style="color:#27ae60; font-weight:700; margin-top:8px;"></p>
+      </div>
+      <div class="card">
+        <h3>📜 Test History Log</h3>
+        <table style="margin-top:12px; box-shadow:none;">
+          <thead><tr><th>Date</th><th>Subject</th><th>Score</th><th>Time</th></tr></thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUBJECT_META = [
+  { id: "DSA", name: "Data Structures & Algorithms", icon: "📊" },
+  { id: "COA", name: "Computer Org & Architecture", icon: "⚙️" },
+  { id: "TOC", name: "Theory of Computation", icon: "🔄" },
+  { id: "AI",  name: "Artificial Intelligence", icon: "🤖" },
+  { id: "DAA", name: "Design & Analysis of Algorithms", icon: "📈" },
+  { id: "DBMS", name: "Database Management Systems", icon: "🗄️" }
+];
+
+let state = {
+  roll: "", subject: "", testTitle: "", questions: [], qIndex: 0,
+  answers: {}, reviews: {}, times: {}, timerInterval: null, timeLeft: 3600, qStartTime: Date.now()
+};
+let chartInstance = null;
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+async function handleLogin() {
+  const roll = document.getElementById('rollInput').value;
+  const password = document.getElementById('pwdInput').value;
+  const res = await fetch('/api/login', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ roll, password })
+  });
+  const data = await res.json();
+  if (data.success) {
+    state.roll = data.roll;
+    document.getElementById('navRoll').innerText = "🎓 " + state.roll;
+    document.getElementById('loginView').classList.remove('active');
+    document.getElementById('appShell').style.display = 'block';
+    renderDashboard();
+    showView('dashboardView');
+  } else {
+    document.getElementById('loginErr').innerText = "❌ " + data.message;
+  }
+}
+
+function renderDashboard() {
+  const grid = document.getElementById('subjectGrid');
+  grid.innerHTML = SUBJECT_META.map(s => `
+    <div class="subject-card">
+      <div class="subject-icon">${s.icon}</div>
+      <h3>${s.id}</h3>
+      <p>${s.name}<br><strong>30 Questions | 60 Mins | MCQ & NAT</strong></p>
+      <button class="btn btn-primary btn-full" onclick="startTest('${s.id}', '${s.id} Mock Test', false, 30)">🚀 Start Test</button>
+    </div>
+  `).join('');
+}
+
+async function startTest(subject, title, isCustom, count) {
+  const res = await fetch(`/api/questions/${subject}?custom=${isCustom}&count=${count}`);
+  const data = await res.json();
+  state.subject = subject;
+  state.testTitle = title;
+  state.questions = data.questions;
+  state.qIndex = 0;
+  state.answers = {};
+  state.reviews = {};
+  state.times = {};
+  state.timeLeft = 3600;
+  state.qStartTime = Date.now();
+
+  document.getElementById('testTitle').innerText = "📝 " + title;
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(() => {
+    state.timeLeft--;
+    const m = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
+    const s = String(state.timeLeft % 60).padStart(2, '0');
+    document.getElementById('timerDisplay').innerText = `${m}:${s}`;
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerInterval);
+      alert("⏰ Time is over! Auto-submitting your test.");
+      submitTest();
+    }
+  }, 1000);
+
+  showView('testView');
+  renderQuestion();
+}
+
+function recordTime() {
+  const elapsed = Math.floor((Date.now() - state.qStartTime) / 1000);
+  state.times[state.qIndex] = (state.times[state.qIndex] || 0) + elapsed;
+  state.qStartTime = Date.now();
+}
+
+function renderQuestion() {
+  const q = state.questions[state.qIndex];
+  document.getElementById('progressText').innerText = `Question ${state.qIndex + 1} of ${state.questions.length}`;
+  document.getElementById('qTypeBadge').innerText = q.type === 'MCQ' ? 'Multiple Choice (MCQ)' : 'Numerical Answer Type (NAT)';
+  document.getElementById('qText').innerText = `Q${state.qIndex + 1}. ${q.q}`;
+  document.getElementById('revBtn').innerText = state.reviews[state.qIndex] ? 'Unmark Review' : '🚩 Mark Review';
+
+  const area = document.getElementById('answerArea');
+  if (q.type === 'MCQ') {
+    area.innerHTML = q.options.map(opt => {
+      const sel = state.answers[state.qIndex] === opt ? 'selected' : '';
+      return `<div class="option-item ${sel}" onclick="selectOpt('${opt.replace(/'/g, "\\'")}')">${opt}</div>`;
+    }).join('');
+  } else {
+    const val = state.answers[state.qIndex] || '';
+    area.innerHTML = `<input type="text" class="nat-input" placeholder="Enter numeric answer..." value="${val}" oninput="state.answers[state.qIndex]=this.value; renderPalette();">`;
+  }
+  renderPalette();
+}
+
+function selectOpt(opt) { state.answers[state.qIndex] = opt; renderQuestion(); }
+function clearAns() { delete state.answers[state.qIndex]; renderQuestion(); }
+function toggleReview() { state.reviews[state.qIndex] = !state.reviews[state.qIndex]; renderQuestion(); }
+function prevQ() { if (state.qIndex > 0) { recordTime(); state.qIndex--; renderQuestion(); } }
+function nextQ() { if (state.qIndex < state.questions.length - 1) { recordTime(); state.qIndex++; renderQuestion(); } }
+function jumpQ(i) { recordTime(); state.qIndex = i; renderQuestion(); }
+
+function renderPalette() {
+  const grid = document.getElementById('paletteGrid');
+  grid.innerHTML = state.questions.map((_, i) => {
+    let cls = '';
+    if (i === state.qIndex) cls = 'current';
+    else if (state.reviews[i]) cls = 'review';
+    else if (state.answers[i]) cls = 'answered';
+    return `<button class="p-btn ${cls}" onclick="jumpQ(${i})">${i + 1}</button>`;
+  }).join('');
+}
+
+async function submitTest() {
+  clearInterval(state.timerInterval);
+  recordTime();
+  const res = await fetch('/api/submit', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      roll: state.roll, subject: state.subject, test_title: state.testTitle,
+      answers: state.answers, reviews: state.reviews, times: state.times,
+      orig_ids: state.questions.map(q => q.orig_id)
+    })
+  });
+  const data = await res.json();
+  const s = data.summary;
+  document.getElementById('resultMetrics').innerHTML = `
+    <div class="metric-card"><small>Total Score</small><h2>${s.score}/${s.max_score}</h2></div>
+    <div class="metric-card"><small>✅ Correct</small><h2 style="color:#27ae60">${s.correct}</h2></div>
+    <div class="metric-card"><small>❌ Incorrect</small><h2 style="color:#e74c3c">${s.incorrect}</h2></div>
+    <div class="metric-card"><small>⚪ Unattempted</small><h2 style="color:#7f8c8d">${s.unattempted}</h2></div>
+    <div class="metric-card"><small>🚩 Marked</small><h2 style="color:#f39c12">${s.marked}</h2></div>
+  `;
+  document.getElementById('resultTableBody').innerHTML = data.report.map(r => `
+    <tr>
+      <td>${r.q_no}</td><td>${r.type}</td><td class="st-${r.status}">${r.status}</td>
+      <td>${r.time_str}</td><td>${r.user_ans}</td><td>${r.correct_ans}</td><td>${r.marked}</td>
+    </tr>
+  `).join('');
+  showView('resultView');
+}
+
+async function openProfile() {
+  const res = await fetch(`/api/history/${state.roll}`);
+  const data = await res.json();
+  document.getElementById('markCorrect').value = data.marking.correct;
+  document.getElementById('markIncorrect').value = data.marking.incorrect;
+
+  const tbody = document.getElementById('historyBody');
+  tbody.innerHTML = data.history.length ? data.history.map(h => `
+    <tr><td>${h.date}</td><td>${h.subject}</td><td><b>${h.score}/${h.max_score}</b></td><td>${h.total_time}</td></tr>
+  `).join('') : '<tr><td colspan="4">No tests taken yet.</td></tr>';
+
+  const ctx = document.getElementById('perfChart').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: data.history.map(h => h.subject),
+      datasets: [{
+        label: 'Test Score', data: data.history.map(h => h.score),
+        borderColor: '#8e44ad', backgroundColor: 'rgba(255, 107, 203, 0.2)', fill: true, tension: 0.3
+      }]
+    }
+  });
+  showView('profileView');
+}
+
+function startCustomTest() {
+  const sub = document.getElementById('genSub').value;
+  const cnt = parseInt(document.getElementById('genCount').value) || 30;
+  startTest(sub, `Custom ${sub} (${cnt} Qs)`, true, cnt);
+}
+
+async function saveMarking() {
+  const correct = document.getElementById('markCorrect').value;
+  const incorrect = document.getElementById('markIncorrect').value;
+  await fetch('/api/settings', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ correct, incorrect })
+  });
+  document.getElementById('markMsg').innerText = "✅ Marking scheme updated!";
+  setTimeout(() => document.getElementById('markMsg').innerText = "", 2500);
+}
+
+/* Calculator Logic */
+function cAdd(v) { document.getElementById('calcDisp').value += v; }
+function cClr() { document.getElementById('calcDisp').value = ''; }
+function cEval() {
+  try { document.getElementById('calcDisp').value = eval(document.getElementById('calcDisp').value); }
+  catch { document.getElementById('calcDisp').value = 'Err'; }
+}
+</script>
+</body>
+</html>
